@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O-NET Answer Sheet (Digital)</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            background-color: #f8fafc;
+            color: #333;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+        }
+
+        .btn-primary {
+            background-color: #1865f2;
+            color: white;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background-color: #1452c2;
+            transform: translateY(-1px);
+        }
+
+        .bubble-option {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 2px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            color: #64748b;
+        }
+
+        .bubble-input:checked + .bubble-option {
+            background-color: #1865f2;
+            border-color: #1865f2;
+            color: white;
+            box-shadow: 0 0 15px rgba(24, 101, 242, 0.4);
+        }
+
+        .hint-box {
+            background-color: #f0f9ff;
+            border-left: 5px solid #1865f2;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .timer-warning {
+            color: #dc2626;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 border-b border-gray-200">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-2 rounded-lg">
+                    <i data-lucide="file-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">Answer Sheet</h1>
+                    <p class="text-xs text-gray-500">O-NET Exam Code 100</p>
+                </div>
+            </div>
+            <div id="header-timer" class="hidden text-right">
+                <div class="text-2xl font-bold font-mono tracking-wider text-blue-700" id="global-timer">45:00</div>
+                <div class="text-xs text-gray-400 uppercase tracking-widest">Remaining</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4 flex items-center justify-center">
+        <div class="w-full max-w-2xl">
+
+            <!-- 1. Welcome Screen -->
+            <div id="welcome-screen" class="card p-8 text-center">
+                <div class="mb-6 flex justify-center">
+                    <div class="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center">
+                        <i data-lucide="clipboard-list" class="w-10 h-10 text-blue-600"></i>
+                    </div>
+                </div>
+                <h2 class="text-3xl font-bold mb-3 text-slate-800">English Exam Answer Sheet</h2>
+                <p class="text-lg text-slate-600 mb-8">
+                    Please keep your <strong>Question Booklet</strong> ready.<br>
+                    You have <strong>45 minutes</strong> to answer <strong>32 questions</strong>.
+                </p>
+
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-8 text-left text-sm text-yellow-800 flex items-start">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 mr-3 flex-shrink-0 mt-0.5"></i>
+                    <div>
+                        <strong>Important Rules:</strong>
+                        <ul class="list-disc ml-4 mt-1 space-y-1">
+                            <li>Once you click <b>Next</b>, you cannot go back to previous questions.</li>
+                            <li>Each question has a suggested time limit.</li>
+                            <li>The exam auto-submits when the total time (45m) runs out.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="space-y-4 max-w-sm mx-auto">
+                    <input type="text" id="student-name" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition" placeholder="Student Name">
+                    <input type="text" id="student-number" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition" placeholder="Student Number">
+                    <button onclick="startExam()" class="w-full btn-primary py-4 rounded-lg font-bold text-lg shadow-lg mt-2">
+                        Start Exam
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Question Interface -->
+            <div id="quiz-screen" class="hidden">
+                <!-- Progress -->
+                <div class="mb-6">
+                    <div class="flex justify-between text-sm text-gray-500 mb-2 font-bold">
+                        <span>Progress</span>
+                        <span><span id="current-q-num">1</span> / 32</span>
+                    </div>
+                    <div class="h-3 bg-gray-200 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-blue-600 transition-all duration-500 ease-out" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="card p-8 relative overflow-hidden">
+                    <!-- Background decorative number -->
+                    <div class="absolute -right-6 -bottom-6 text-[10rem] font-bold text-gray-50 opacity-50 select-none pointer-events-none" id="bg-number">
+                        1
+                    </div>
+
+                    <!-- Question Header -->
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-start mb-6">
+                            <div>
+                                <h3 class="text-gray-500 font-bold uppercase tracking-wider text-sm mb-1">Question</h3>
+                                <div class="text-5xl font-bold text-slate-800" id="display-q-num">01</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm text-gray-400 font-bold uppercase mb-1">Pacing Timer</div>
+                                <div class="flex items-center justify-end text-xl font-mono font-bold text-slate-600" id="question-timer-box">
+                                    <i data-lucide="timer" class="w-5 h-5 mr-2"></i>
+                                    <span id="question-timer">01:25</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="py-8 text-center">
+                            <p class="text-xl text-slate-600 mb-8 font-medium">Select your answer from the exam booklet:</p>
+                            
+                            <!-- Big Bubble Options -->
+                            <div class="flex justify-center gap-6 md:gap-10">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="current_answer" value="1" class="bubble-input hidden">
+                                    <div class="bubble-option shadow-sm hover:shadow-md">1</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="current_answer" value="2" class="bubble-input hidden">
+                                    <div class="bubble-option shadow-sm hover:shadow-md">2</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="current_answer" value="3" class="bubble-input hidden">
+                                    <div class="bubble-option shadow-sm hover:shadow-md">3</div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="current_answer" value="4" class="bubble-input hidden">
+                                    <div class="bubble-option shadow-sm hover:shadow-md">4</div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Hint Section -->
+                        <div class="mt-4 border-t border-gray-100 pt-4">
+                            <button onclick="toggleHint()" class="text-blue-600 hover:text-blue-800 text-sm font-bold flex items-center transition-colors">
+                                <i data-lucide="lightbulb" class="w-4 h-4 mr-2"></i> Show Strategy Hint
+                            </button>
+                            <div id="hint-display" class="hidden mt-3">
+                                <div class="hint-box p-4 rounded-r-lg text-slate-700 italic">
+                                    <span class="font-bold not-italic text-blue-800 block mb-1">Teacher's Tip:</span>
+                                    <span id="hint-text">Read the question carefully.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action -->
+                        <div class="mt-8 flex justify-end">
+                            <button onclick="nextQuestion()" class="btn-primary px-10 py-3 rounded-lg font-bold text-lg shadow-lg flex items-center">
+                                Next <i data-lucide="arrow-right" class="w-5 h-5 ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Results Screen -->
+            <div id="results-screen" class="hidden space-y-6">
+                <div class="card p-8 text-center">
+                    <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="check" class="w-10 h-10 text-green-600"></i>
+                    </div>
+                    <h2 class="text-3xl font-bold text-slate-800">Exam Submitted</h2>
+                    <p class="text-slate-500 mb-6">Your answers have been recorded.</p>
+
+                    <div class="grid grid-cols-2 gap-4 border-t border-b border-gray-100 py-6 mb-6">
+                        <div class="text-center border-r border-gray-100">
+                            <p class="text-sm text-gray-400 uppercase font-bold tracking-wider">Final Score</p>
+                            <p class="text-4xl font-bold text-blue-600 mt-2"><span id="score-val">--</span><span class="text-xl text-gray-400">/32</span></p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-sm text-gray-400 uppercase font-bold tracking-wider">Time Taken</p>
+                            <p class="text-4xl font-bold text-slate-600 mt-2" id="time-val">--:--</p>
+                        </div>
+                    </div>
+
+                    <button onclick="downloadReport()" class="w-full bg-white border-2 border-slate-200 hover:border-blue-500 hover:text-blue-600 text-slate-600 font-bold py-3 rounded-lg transition-all flex items-center justify-center">
+                        <i data-lucide="download" class="w-5 h-5 mr-2"></i> Download Grading Report
+                    </button>
+                </div>
+
+                <div class="card p-6">
+                    <h3 class="font-bold text-lg mb-4 text-slate-700 border-b pb-2">Score Distribution</h3>
+                    <div class="h-64">
+                        <canvas id="scoreChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Grading Grid -->
+                <div class="card p-6">
+                    <h3 class="font-bold text-lg mb-4 text-slate-700 border-b pb-2">Answer Key Review</h3>
+                    <div class="grid grid-cols-4 md:grid-cols-8 gap-2" id="answer-grid">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div class="flex items-center justify-center space-x-6 mt-6 text-xs text-gray-500">
+                        <div class="flex items-center"><div class="w-3 h-3 bg-green-500 rounded-full mr-2"></div> Correct</div>
+                        <div class="flex items-center"><div class="w-3 h-3 bg-red-500 rounded-full mr-2"></div> Incorrect</div>
+                        <div class="flex items-center"><div class="w-3 h-3 bg-gray-300 rounded-full mr-2"></div> Unanswered</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- DATA & CONFIG ---
+        // Extracted Keys from user image
+        const ANSWER_KEY = {
+            1: 2, 2: 4, 3: 1, 4: 2, 5: 3, 6: 2, 7: 1, 8: 1,
+            9: 4, 10: 1, 11: 1, 12: 4, 13: 3, 14: 4, 15: 3, 16: 1,
+            17: 4, 18: 2, 19: 2, 20: 3, 21: 3, 22: 3, 23: 4, 24: 1,
+            25: 4, 26: 1, 27: 3, 28: 3, 29: 1, 30: 1, 31: 4, 32: 3
+        };
+
+        // Universal Strategy Hints (Randomized)
+        const HINTS = [
+            "Read all four options before selecting one.",
+            "Eliminate the answers you know are definitely wrong.",
+            "Pay attention to keywords like 'NOT' or 'ALWAYS'.",
+            "If you're stuck, go with your first instinct.",
+            "Check if the grammar matches (singular/plural).",
+            "Look for clues in the question text.",
+            "Don't spend too much time on one question.",
+            "Visualize the situation described in the question.",
+            "For reading tasks, scan the text for keywords first."
+        ];
+
+        const TOTAL_QUESTIONS = 32;
+        const TIME_PER_QUESTION = 85; // Seconds (Approx to fit 45m)
+        const TOTAL_TIME = 45 * 60; // 45 Minutes
+
+        // --- STATE ---
+        let currentQ = 1;
+        let studentAnswers = {};
+        let studentDetails = { name: '', number: '' };
+        
+        let globalTimer = TOTAL_TIME;
+        let qTimer = TIME_PER_QUESTION;
+        let globalInterval;
+        let qInterval;
+        let startTime;
+
+        // --- DOM ELEMENTS ---
+        const screens = {
+            welcome: document.getElementById('welcome-screen'),
+            quiz: document.getElementById('quiz-screen'),
+            results: document.getElementById('results-screen')
+        };
+        const headerTimer = document.getElementById('header-timer');
+
+        // --- FUNCTIONS ---
+
+        function startExam() {
+            const name = document.getElementById('student-name').value.trim();
+            const num = document.getElementById('student-number').value.trim();
+
+            if (!name || !num) {
+                alert("Please enter both Name and Student Number.");
+                return;
+            }
+
+            studentDetails = { name, number: num };
+            startTime = new Date();
+
+            // Switch Screen
+            screens.welcome.classList.add('hidden');
+            screens.quiz.classList.remove('hidden');
+            headerTimer.classList.remove('hidden');
+
+            lucide.createIcons();
+            
+            // Start Global Timer
+            startGlobalTimer();
+            
+            // Load First Question
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQ > TOTAL_QUESTIONS) {
+                finishExam();
+                return;
+            }
+
+            // Reset UI for new question
+            document.getElementById('current-q-num').innerText = currentQ;
+            document.getElementById('display-q-num').innerText = currentQ < 10 ? `0${currentQ}` : currentQ;
+            document.getElementById('bg-number').innerText = currentQ;
+            
+            // Clear inputs
+            document.querySelectorAll('.bubble-input').forEach(input => input.checked = false);
+            
+            // Hide hint
+            document.getElementById('hint-display').classList.add('hidden');
+            // Set random hint
+            const randomHint = HINTS[Math.floor(Math.random() * HINTS.length)];
+            document.getElementById('hint-text').innerText = randomHint;
+
+            // Update Progress
+            const progress = ((currentQ - 1) / TOTAL_QUESTIONS) * 100;
+            document.getElementById('progress-bar').style.width = `${progress}%`;
+
+            // Reset Q Timer
+            qTimer = TIME_PER_QUESTION;
+            document.getElementById('question-timer').classList.remove('timer-warning');
+            clearInterval(qInterval);
+            startQTimer();
+        }
+
+        function startGlobalTimer() {
+            const display = document.getElementById('global-timer');
+            globalInterval = setInterval(() => {
+                globalTimer--;
+                
+                const m = Math.floor(globalTimer / 60);
+                const s = globalTimer % 60;
+                display.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+
+                if (globalTimer <= 0) finishExam();
+            }, 1000);
+        }
+
+        function startQTimer() {
+            const display = document.getElementById('question-timer');
+            const box = document.getElementById('question-timer-box');
+            
+            updateQDisplay(display);
+
+            qInterval = setInterval(() => {
+                qTimer--;
+                updateQDisplay(display);
+
+                if (qTimer <= 10) box.classList.add('timer-warning');
+                else box.classList.remove('timer-warning');
+
+                if (qTimer <= 0) {
+                    nextQuestion(true); // Auto-advance
+                }
+            }, 1000);
+        }
+
+        function updateQDisplay(el) {
+            const m = Math.floor(qTimer / 60);
+            const s = qTimer % 60;
+            el.innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        function nextQuestion(auto = false) {
+            // Save Answer if not auto-skipped
+            if (!auto) {
+                const selected = document.querySelector('input[name="current_answer"]:checked');
+                if (selected) {
+                    studentAnswers[currentQ] = parseInt(selected.value);
+                } else {
+                    studentAnswers[currentQ] = null; // Unanswered
+                }
+            } else {
+                // If auto-skipped, check if user had selected something anyway
+                const selected = document.querySelector('input[name="current_answer"]:checked');
+                studentAnswers[currentQ] = selected ? parseInt(selected.value) : null;
+            }
+
+            currentQ++;
+            loadQuestion();
+        }
+
+        function toggleHint() {
+            const el = document.getElementById('hint-display');
+            el.classList.toggle('hidden');
+        }
+
+        function finishExam() {
+            clearInterval(globalInterval);
+            clearInterval(qInterval);
+
+            screens.quiz.classList.add('hidden');
+            headerTimer.classList.add('hidden');
+            screens.results.classList.remove('hidden');
+
+            calculateResults();
+        }
+
+        function calculateResults() {
+            let score = 0;
+            let correctCount = 0;
+            let incorrectCount = 0;
+            let unansweredCount = 0;
+
+            // Generate Grid UI
+            const grid = document.getElementById('answer-grid');
+            grid.innerHTML = '';
+
+            for (let i = 1; i <= TOTAL_QUESTIONS; i++) {
+                const userAns = studentAnswers[i];
+                const correctAns = ANSWER_KEY[i];
+                let statusClass = "bg-gray-100 text-gray-400 border-gray-200"; // Default/Unanswered
+
+                if (userAns === correctAns) {
+                    score++;
+                    correctCount++;
+                    statusClass = "bg-green-500 text-white border-green-600 shadow-md";
+                } else if (userAns !== null && userAns !== undefined) {
+                    incorrectCount++;
+                    statusClass = "bg-red-500 text-white border-red-600";
+                } else {
+                    unansweredCount++;
+                }
+
+                const div = document.createElement('div');
+                div.className = `h-10 w-full rounded flex items-center justify-center font-bold text-sm border ${statusClass}`;
+                div.innerText = i;
+                div.title = `Q${i}: You chose ${userAns || '-'}, Correct: ${correctAns}`;
+                grid.appendChild(div);
+            }
+
+            // Update Text Stats
+            document.getElementById('score-val').innerText = score;
+            
+            const endTime = new Date();
+            const diff = Math.floor((endTime - startTime) / 1000);
+            const m = Math.floor(diff / 60);
+            const s = diff % 60;
+            document.getElementById('time-val').innerText = `${m}m ${s}s`;
+
+            // Chart
+            const ctx = document.getElementById('scoreChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Correct', 'Incorrect', 'Unanswered'],
+                    datasets: [{
+                        data: [correctCount, incorrectCount, unansweredCount],
+                        backgroundColor: ['#22c55e', '#ef4444', '#e2e8f0'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' }
+                    }
+                }
+            });
+
+            // Store for export
+            window.reportData = {
+                student: studentDetails,
+                score,
+                total: TOTAL_QUESTIONS,
+                date: new Date().toLocaleDateString(),
+                breakdown: { correct: correctCount, incorrect: incorrectCount, skipped: unansweredCount }
+            };
+        }
+
+        function downloadReport() {
+            const d = window.reportData;
+            
+            const content = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>Grading Report</title>
+                <style>
+                    body { font-family: 'Times New Roman', serif; padding: 40px; }
+                    .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 30px; }
+                    .title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+                    .meta { font-size: 14px; color: #555; }
+                    .score-card { border: 1px solid #000; padding: 20px; text-align: center; margin-bottom: 30px; background: #f9f9f9; }
+                    .score-big { font-size: 48px; font-weight: bold; color: #1865f2; }
+                    .table-summary { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+                    .table-summary td, .table-summary th { border: 1px solid #ccc; padding: 10px; text-align: left; }
+                    .footer { font-style: italic; font-size: 12px; text-align: center; margin-top: 50px; color: #888; }
+                </style>
+                </head><body>
+                
+                <div class="header">
+                    <div class="title">O-NET English Exam (Grade 6)</div>
+                    <div class="meta">Automatic Grading Report | Code: 100</div>
+                </div>
+
+                <p><b>Student Name:</b> ${d.student.name}</p>
+                <p><b>Student Number:</b> ${d.student.number}</p>
+                <p><b>Date:</b> ${d.date}</p>
+
+                <div class="score-card">
+                    <div>FINAL SCORE</div>
+                    <div class="score-big">${d.score} / ${d.total}</div>
+                    <div>${Math.round((d.score/d.total)*100)}% Accuracy</div>
+                </div>
+
+                <h3>Performance Summary</h3>
+                <table class="table-summary">
+                    <tr style="background:#eee"><th>Metric</th><th>Count</th></tr>
+                    <tr><td>Correct Answers</td><td>${d.breakdown.correct}</td></tr>
+                    <tr><td>Incorrect Answers</td><td>${d.breakdown.incorrect}</td></tr>
+                    <tr><td>Unanswered / Skipped</td><td>${d.breakdown.skipped}</td></tr>
+                </table>
+
+                <h3>Teacher's Note:</h3>
+                <p>This report confirms the student has completed the timed Answer Sheet assessment.</p>
+                
+                <div class="footer">Generated by O-NET Digital Assistant</div>
+                </body></html>
+            `;
+
+            const blob = new Blob(['\ufeff', content], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Report_${d.student.name.replace(/\s+/g, '_')}_${d.date}.doc`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // Init
+        lucide.createIcons();
+    </script>
+</body>
+</html>
